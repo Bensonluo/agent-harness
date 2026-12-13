@@ -1,0 +1,618 @@
+{
+  "schema": 1,
+  "source_repo": "https://github.com/Bensonluo/rag_chatbot",
+  "source_commit": "be1de72ee7ee0e66bc261d2df7ec9d949194013a",
+  "study_reference": "https://github.com/Bensonluo/domain-adapt/blob/5e04cfdd5fbf3a097ce8d7eb847cb39db9ca7a50/phase2/README.md",
+  "tracks": {
+    "sprint": [
+      "01-loop",
+      "05-receipts",
+      "06-restart",
+      "07-approval",
+      "10-tools",
+      "16-eval",
+      "15-trace",
+      "11-mcp"
+    ],
+    "full": [
+      "01-loop",
+      "02-context",
+      "03-memory",
+      "04-budgets",
+      "05-receipts",
+      "06-restart",
+      "07-approval",
+      "08-fencing",
+      "09-stream",
+      "10-tools",
+      "11-mcp",
+      "12-sandbox",
+      "13-multiagent",
+      "14-jobs",
+      "15-trace",
+      "16-eval",
+      "17-calibration",
+      "18-release"
+    ]
+  },
+  "lessons": [
+    {
+      "id": "01-loop",
+      "title": "Agent Loop：计划、工具、结果和停止条件",
+      "phase": "phase1-runtime",
+      "minutes": 35,
+      "scope": "真实链路",
+      "path": "phase1-runtime/01-loop/README.md",
+      "source": {
+        "file": "app/services/agent/service.py",
+        "start": 319,
+        "end": 427,
+        "excerpt_start": 324,
+        "excerpt_end": 334,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/app/services/agent/service.py#L319-L427"
+      },
+      "questions": [
+        {
+          "question": "框架能否替代 Harness？",
+          "answer": "框架供状态机和调度；你仍要定义权限、执行协议、恢复和验收。"
+        },
+        {
+          "question": "为什么模型说 done 不够？",
+          "answer": "写操作完成必须由领域侧回执确认，模型文本不能盖章。"
+        },
+        {
+          "question": "你会怎样实现停机条件？",
+          "answer": "分别限制步数、总调用、工具数、时间和成本；暴露终止原因。"
+        }
+      ],
+      "project_checks": [
+        "python -m pytest --no-cov -q app/tests/unit/services/agent/test_service.py::TestLoopBound::test_step_budget_exhaustion_stops_cleanly"
+      ]
+    },
+    {
+      "id": "02-context",
+      "title": "上下文组装：Token 预算、裁剪与压缩",
+      "phase": "phase1-runtime",
+      "minutes": 35,
+      "scope": "真实链路",
+      "path": "phase1-runtime/02-context/README.md",
+      "source": {
+        "file": "app/services/commerce/conversation.py",
+        "start": 943,
+        "end": 964,
+        "excerpt_start": 950,
+        "excerpt_end": 953,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/app/services/commerce/conversation.py#L943-L964"
+      },
+      "questions": [
+        {
+          "question": "摘要等于 checkpoint 吗？",
+          "answer": "摘要是模型上下文投影；checkpoint 是程序可恢复状态；都不替代订单库。"
+        },
+        {
+          "question": "token 不够时先删什么？",
+          "answer": "低相关长历史、过时工具返回；不要删当前权限、任务或未完成事项。"
+        },
+        {
+          "question": "怎么验证压缩？",
+          "answer": "同一多轮 golden set 对比，检查指代、遗漏、成本与越界，并保留原始证据。"
+        }
+      ],
+      "project_checks": []
+    },
+    {
+      "id": "03-memory",
+      "title": "Memory：作用域、来源、过期与出错回滚",
+      "phase": "phase1-runtime",
+      "minutes": 35,
+      "scope": "真实链路 + 教学扩展",
+      "path": "phase1-runtime/03-memory/README.md",
+      "source": {
+        "file": "app/services/commerce/preferences.py",
+        "start": 164,
+        "end": 190,
+        "excerpt_start": 164,
+        "excerpt_end": 173,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/app/services/commerce/preferences.py#L164-L190"
+      },
+      "questions": [
+        {
+          "question": "什么时候不用向量库？",
+          "answer": "稳定 ID 的权威业务字段先查业务系统；只有模糊检索才考虑 embedding。"
+        },
+        {
+          "question": "用户要求忘记怎么做？",
+          "answer": "更新主存和索引/缓存与删除可见性，恢复和重放也应遵从当前授权。"
+        },
+        {
+          "question": "同一来源晚修正怎么办？",
+          "answer": "区分有效时间和记录时间，给可追溯的历史回放单独保留证据版本。"
+        }
+      ],
+      "project_checks": []
+    },
+    {
+      "id": "04-budgets",
+      "title": "预算、限流、并发与超时重试",
+      "phase": "phase1-runtime",
+      "minutes": 35,
+      "scope": "真实链路 + 教学扩展",
+      "path": "phase1-runtime/04-budgets/README.md",
+      "source": {
+        "file": "app/services/commerce/external_port.py",
+        "start": 144,
+        "end": 176,
+        "excerpt_start": 149,
+        "excerpt_end": 153,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/app/services/commerce/external_port.py#L144-L176"
+      },
+      "questions": [
+        {
+          "question": "配额和并发有什么区别？",
+          "answer": "配额控制窗口总量，并发控制在途数量；排队还需独立上限与等待时间。"
+        },
+        {
+          "question": "为何不用全部自动重试？",
+          "answer": "重试放大负载与成本，写可能重复执行；应按错误类型和剩余预算决定。"
+        },
+        {
+          "question": "429、5xx、超时如何观测？",
+          "answer": "看 retry 率、在途、队列等待、deadline 和每成功任务成本；将不确定写单独计数。"
+        }
+      ],
+      "project_checks": []
+    },
+    {
+      "id": "05-receipts",
+      "title": "幂等与对账：支付型副作用结果未知",
+      "phase": "phase2-reliability",
+      "minutes": 50,
+      "scope": "真实链路 + 教学扩展",
+      "path": "phase2-reliability/05-receipts/README.md",
+      "source": {
+        "file": "app/services/commerce/service.py",
+        "start": 458,
+        "end": 505,
+        "excerpt_start": 486,
+        "excerpt_end": 489,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/app/services/commerce/service.py#L458-L505"
+      },
+      "questions": [
+        {
+          "question": "幂等键为什么不等于 conversation ID？",
+          "answer": "同会话存在多笔独立操作；键应标识一笔授权的逻辑操作。"
+        },
+        {
+          "question": "同 key 不同 payload？",
+          "answer": "核对 canonical fingerprint 并冲突，不能把旧回执冒充新结果。"
+        },
+        {
+          "question": "not_found 能立即重试吗？",
+          "answer": "只有供应商保证原动作已终结且不可能迟到提交才可释放；弱一致空读不行。"
+        }
+      ],
+      "project_checks": [
+        "python -m pytest --no-cov -q app/tests/unit/services/commerce/test_external_provider_integration.py::test_external_unknown_order_reconciles_from_provider_receipt"
+      ]
+    },
+    {
+      "id": "06-restart",
+      "title": "断点恢复：真实子进程在提交后退出",
+      "phase": "phase2-reliability",
+      "minutes": 55,
+      "scope": "教学扩展，锚定真实实现",
+      "path": "phase2-reliability/06-restart/README.md",
+      "source": {
+        "file": "app/services/dialogue/checkpointer.py",
+        "start": 51,
+        "end": 83,
+        "excerpt_start": 69,
+        "excerpt_end": 73,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/app/services/dialogue/checkpointer.py#L51-L83"
+      },
+      "questions": [
+        {
+          "question": "interrupt 恢复会从精确指令处继续吗？",
+          "answer": "LangGraph 某些恢复语义会重新进入节点；对副作用需拆节点或幂等。"
+        },
+        {
+          "question": "为什么使用独立的两个库？",
+          "answer": "能够真实模拟 provider 已提交但本地状态未更新的窗口，而非同库事务。"
+        },
+        {
+          "question": "checkpointer 不可用怎么办？",
+          "answer": "读回合可显式降级；要求持久审批的写路径应拒绝或排队，不能假装已可靠持久化。"
+        }
+      ],
+      "project_checks": [
+        "python -m pytest --no-cov -q app/tests/unit/commerce_provider/test_core.py::test_state_survives_reopen"
+      ]
+    },
+    {
+      "id": "07-approval",
+      "title": "HITL：旧审批、改价、角色撤销及重复确认",
+      "phase": "phase2-reliability",
+      "minutes": 40,
+      "scope": "真实链路 + 教学扩展",
+      "path": "phase2-reliability/07-approval/README.md",
+      "source": {
+        "file": "app/services/commerce/service.py",
+        "start": 711,
+        "end": 735,
+        "excerpt_start": 726,
+        "excerpt_end": 735,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/app/services/commerce/service.py#L711-L735"
+      },
+      "questions": [
+        {
+          "question": "模型说用户同意能不能执行？",
+          "answer": "不能。确认、资源授权、业务约束和调用是独立门。"
+        },
+        {
+          "question": "审批后部署新工具怎么办？",
+          "answer": "对审批绑定 schema 或 intent 版本；不兼容则拒绝重确认。"
+        },
+        {
+          "question": "确认和金额检查顺序？",
+          "answer": "执行前用同一份不可变报价；真正写前在拥有业务事务的一侧验证库存、价格与版本。"
+        }
+      ],
+      "project_checks": [
+        "python -m pytest --no-cov -q app/tests/evaluation/test_guest_commerce_flow.py::test_expired_quote_requires_new_quote_and_agent_confirmation"
+      ]
+    },
+    {
+      "id": "08-fencing",
+      "title": "并发与任务代次：旧 Worker 不能回写",
+      "phase": "phase2-reliability",
+      "minutes": 40,
+      "scope": "真实链路 + 教学扩展",
+      "path": "phase2-reliability/08-fencing/README.md",
+      "source": {
+        "file": "app/services/commerce/conversation.py",
+        "start": 1287,
+        "end": 1314,
+        "excerpt_start": 1310,
+        "excerpt_end": 1314,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/app/services/commerce/conversation.py#L1287-L1314"
+      },
+      "questions": [
+        {
+          "question": "能不能只用 Redis 锁？",
+          "answer": "租约过期后旧进程仍可运行，最终写入侧也必须核对 fencing token。"
+        },
+        {
+          "question": "取消是否等于回滚？",
+          "answer": "否。取消是控制信号，已交付副作用要核实、补偿或保留，不假定消失。"
+        },
+        {
+          "question": "悲观锁还是乐观锁？",
+          "answer": "短本地事务根据冲突率选；不要跨网络请求持锁。"
+        }
+      ],
+      "project_checks": [
+        "python -m pytest --no-cov -q app/tests/evaluation/test_commerce_task_fencing.py::test_message_insert_failure_keeps_fence_and_recoverable_cart"
+      ]
+    },
+    {
+      "id": "09-stream",
+      "title": "SSE、断流、取消与 completion",
+      "phase": "phase2-reliability",
+      "minutes": 35,
+      "scope": "真实链路 + 教学扩展",
+      "path": "phase2-reliability/09-stream/README.md",
+      "source": {
+        "file": "app/api/v1/chat.py",
+        "start": 635,
+        "end": 674,
+        "excerpt_start": 645,
+        "excerpt_end": 651,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/app/api/v1/chat.py#L635-L674"
+      },
+      "questions": [
+        {
+          "question": "DONE 是业务成功吗？",
+          "answer": "不是；协议流结束、消息持久和业务完成是三回事。"
+        },
+        {
+          "question": "背压怎么做？",
+          "answer": "有界队列，慢客户端限时和可丢低价值 trace，业务结果由独立状态保存。"
+        },
+        {
+          "question": "浏览器重连怎么办？",
+          "answer": "恢复可重放事件或查询快照；不要因 UI 重连给同一动作新 key。"
+        }
+      ],
+      "project_checks": [
+        "python -m pytest --no-cov -q app/tests/evaluation/test_guest_commerce_flow.py::test_stream_exposes_router_agent_and_tool_trace_from_entry"
+      ]
+    },
+    {
+      "id": "10-tools",
+      "title": "Tools / Skills / Hooks：可发现不等于可执行",
+      "phase": "phase3-boundaries",
+      "minutes": 40,
+      "scope": "真实链路 + 教学扩展",
+      "path": "phase3-boundaries/10-tools/README.md",
+      "source": {
+        "file": "app/services/commerce/tools.py",
+        "start": 238,
+        "end": 274,
+        "excerpt_start": 263,
+        "excerpt_end": 270,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/app/services/commerce/tools.py#L238-L274"
+      },
+      "questions": [
+        {
+          "question": "Hook 和插件区别？",
+          "answer": "Hook 是稳定生命周期拦截位；工具/插件是能力实现。授权判定必须脱离可由模型改写的内容。"
+        },
+        {
+          "question": "工具很多怎么选？",
+          "answer": "先按身份和任务裁剪，再按相关性召回，最后执行时复核。"
+        },
+        {
+          "question": "如何避免 hook 执行两次？",
+          "answer": "按 operation ID 做幂等，区分仅观察 hook 与有副作用 hook。"
+        }
+      ],
+      "project_checks": [
+        "python -m pytest --no-cov -q app/tests/evaluation/test_guest_commerce_flow.py::test_model_cannot_order_before_a_quote"
+      ]
+    },
+    {
+      "id": "11-mcp",
+      "title": "MCP：身份边界、凭据隔离和最小授权",
+      "phase": "phase3-boundaries",
+      "minutes": 45,
+      "scope": "真实链路 + 教学扩展",
+      "path": "phase3-boundaries/11-mcp/README.md",
+      "source": {
+        "file": "app/services/dialogue/mcp_tools.py",
+        "start": 232,
+        "end": 256,
+        "excerpt_start": 240,
+        "excerpt_end": 249,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/app/services/dialogue/mcp_tools.py#L232-L256"
+      },
+      "questions": [
+        {
+          "question": "MCP 就等于 OAuth 吗？",
+          "answer": "不是。MCP 定义工具协议；传输和授权部署有各自契约，远程 HTTP 必须按服务的授权实现核实。"
+        },
+        {
+          "question": "idempotencyKey 能保证去重吗？",
+          "answer": "只有供应商明确实现作用域、冲突与保留期才算。"
+        },
+        {
+          "question": "JSON-RPC 的 id 和业务 key 差别？",
+          "answer": "id 关联一次请求/响应，业务 key 关联跨多次传输的同一逻辑动作。"
+        }
+      ],
+      "project_checks": [
+        "python -m pytest --no-cov -q app/tests/unit/services/dialogue/test_mcp_tools.py::TestIdempotencyKey::test_forged_key_args_never_reach_the_wire"
+      ]
+    },
+    {
+      "id": "12-sandbox",
+      "title": "Coding Sandbox：容器 / E2B / Firecracker 与生命周期",
+      "phase": "phase3-boundaries",
+      "minutes": 45,
+      "scope": "架构扩展，不是仓库现有沙箱",
+      "path": "phase3-boundaries/12-sandbox/README.md",
+      "source": {
+        "file": "app/services/dialogue/mcp_tools.py",
+        "start": 232,
+        "end": 256,
+        "excerpt_start": 240,
+        "excerpt_end": 241,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/app/services/dialogue/mcp_tools.py#L232-L256"
+      },
+      "questions": [
+        {
+          "question": "容器和 microVM 差在哪？",
+          "answer": "容器通常共享宿主内核；microVM 增加 guest kernel 边界，但还依赖宿主加固和网络策略。"
+        },
+        {
+          "question": "E2B 和 Firecracker 是平级替代？",
+          "answer": "前者可提供沙箱 API 和生命周期；后者是底层 VMM，自己负责控制面、安全与运维。"
+        },
+        {
+          "question": "快照能保留什么？",
+          "answer": "取决于产品与配置；区分文件、进程状态和凭据，恢复时重新授权，避免把过期权限固进快照。"
+        }
+      ],
+      "project_checks": []
+    },
+    {
+      "id": "13-multiagent",
+      "title": "多 Agent：调度、各自上下文与确定性 Join",
+      "phase": "phase3-boundaries",
+      "minutes": 40,
+      "scope": "架构扩展，不是仓库现有多 Agent 调度",
+      "path": "phase3-boundaries/13-multiagent/README.md",
+      "source": {
+        "file": "app/services/commerce/conversation.py",
+        "start": 1533,
+        "end": 1566,
+        "excerpt_start": 1561,
+        "excerpt_end": 1566,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/app/services/commerce/conversation.py#L1533-L1566"
+      },
+      "questions": [
+        {
+          "question": "什么时候不拆 Agent？",
+          "answer": "强依赖链、共享写状态、话题简单时单 Agent 或确定性 DAG 更便宜、更好评测。"
+        },
+        {
+          "question": "一个分支失败是否整体失败？",
+          "answer": "按业务门槛决定；风险结论必需就 fail-closed，备注解释可降级。"
+        },
+        {
+          "question": "怎么做取消和隔离？",
+          "answer": "传 deadline，取消仅影响尚未执行的工作；结果带 generation，按分支给最小权限。"
+        }
+      ],
+      "project_checks": []
+    },
+    {
+      "id": "14-jobs",
+      "title": "长任务：租约、事件驱动与恢复",
+      "phase": "phase3-boundaries",
+      "minutes": 40,
+      "scope": "架构扩展，区别现有会话内事件",
+      "path": "phase3-boundaries/14-jobs/README.md",
+      "source": {
+        "file": "app/services/commerce/notification.py",
+        "start": 46,
+        "end": 80,
+        "excerpt_start": 61,
+        "excerpt_end": 66,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/app/services/commerce/notification.py#L46-L80"
+      },
+      "questions": [
+        {
+          "question": "为什么消息通常 at least once？",
+          "answer": "中途宕机时发送/处理/ACK 之间存在不确定窗口，消费者由业务幂等缩小影响。"
+        },
+        {
+          "question": "死信了就算处理了吗？",
+          "answer": "不算。保存原因与原始操作键，由运营规则核实或人工，避免被错误重放。"
+        },
+        {
+          "question": "持久 job 与 checkpoint 的关系？",
+          "answer": "job 负责排队和投递，checkpoint 负责恢复工作流；都不能替代业务回执。"
+        }
+      ],
+      "project_checks": []
+    },
+    {
+      "id": "15-trace",
+      "title": "Trace：区分最慢 span 和真正失败阶段",
+      "phase": "phase4-eval",
+      "minutes": 40,
+      "scope": "真实链路 + 教学扩展",
+      "path": "phase4-eval/15-trace/README.md",
+      "source": {
+        "file": "app/services/agent/service.py",
+        "start": 428,
+        "end": 466,
+        "excerpt_start": 430,
+        "excerpt_end": 435,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/app/services/agent/service.py#L428-L466"
+      },
+      "questions": [
+        {
+          "question": "如何追跨进程或 MCP？",
+          "answer": "传 trace 上下文，用父子 span 或 links 关联；不要用敏感 payload 当 attribute。"
+        },
+        {
+          "question": "发现 tool timeout 就怪 provider 吗？",
+          "answer": "看预算消耗、排队、DNS/网络与 provider 查单结论，区分表象和原因。"
+        },
+        {
+          "question": "如何校准归因？",
+          "answer": "固定输入，一次注入一种故障，人工核对预期阶段和 trace，记录混淆与缺失。"
+        }
+      ],
+      "project_checks": [
+        "python -m pytest --no-cov -q app/tests/evaluation/test_guest_commerce_flow.py::test_stream_exposes_router_agent_and_tool_trace_from_entry"
+      ]
+    },
+    {
+      "id": "16-eval",
+      "title": "Eval：最终答案、轨迹与真实副作用三层门禁",
+      "phase": "phase4-eval",
+      "minutes": 50,
+      "scope": "真实链路 + 教学扩展",
+      "path": "phase4-eval/16-eval/README.md",
+      "source": {
+        "file": "app/services/evaluation/routing_eval.py",
+        "start": 385,
+        "end": 433,
+        "excerpt_start": 401,
+        "excerpt_end": 405,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/app/services/evaluation/routing_eval.py#L385-L433"
+      },
+      "questions": [
+        {
+          "question": "为什么不用 LLM judge 判收款成功？",
+          "answer": "以 provider 回执和数据不变量判定，judge 只在难形式化的输出质量上有价值。"
+        },
+        {
+          "question": "回归归因怎么做？",
+          "answer": "锁数据、model、工具契约与版本，单次改一层，比较同例 trace。"
+        },
+        {
+          "question": "线上线下不一致怎么办？",
+          "answer": "比较输入分布、隐藏模型版本、依赖和业务策略；真实流量加灰度对照。"
+        }
+      ],
+      "project_checks": [
+        "python scripts/run_routing_eval.py --threshold 1.0"
+      ]
+    },
+    {
+      "id": "17-calibration",
+      "title": "Judge 校准：一致率、边界样本和人工复核",
+      "phase": "phase4-eval",
+      "minutes": 40,
+      "scope": "评测方法扩展",
+      "path": "phase4-eval/17-calibration/README.md",
+      "source": {
+        "file": "app/services/evaluation/routing_eval.py",
+        "start": 118,
+        "end": 150,
+        "excerpt_start": 118,
+        "excerpt_end": 128,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/app/services/evaluation/routing_eval.py#L118-L150"
+      },
+      "questions": [
+        {
+          "question": "kappa 低一定换 judge？",
+          "answer": "先看类不平衡、原始混淆矩阵、任务定义和人工一致性。"
+        },
+        {
+          "question": "怎么减少位置/长度偏差？",
+          "answer": "盲化身份，随机交换 A/B 次序，控制冗长，并对复评稳定性抽样。"
+        },
+        {
+          "question": "哪类用 deterministic grader 优先？",
+          "answer": "权限、调用轨迹、结构化结果和副作用可验证，优先硬规则。"
+        }
+      ],
+      "project_checks": []
+    },
+    {
+      "id": "18-release",
+      "title": "发布门禁与终局：质量、成本、延迟一起算",
+      "phase": "phase4-eval",
+      "minutes": 55,
+      "scope": "架构扩展，锚定真实退出码",
+      "path": "phase4-eval/18-release/README.md",
+      "source": {
+        "file": "scripts/run_routing_eval.py",
+        "start": 45,
+        "end": 64,
+        "excerpt_start": 54,
+        "excerpt_end": 62,
+        "url": "https://github.com/Bensonluo/rag_chatbot/blob/be1de72ee7ee0e66bc261d2df7ec9d949194013a/scripts/run_routing_eval.py#L45-L64"
+      },
+      "questions": [
+        {
+          "question": "成本分母为什么是 accepted task？",
+          "answer": "一次请求可以失败、重试或多次用工具；只算 token 会掩盖实际交付成本。"
+        },
+        {
+          "question": "影子流量怎么避免重复写？",
+          "answer": "影子只记录或用测试 provider，不获得生产写凭据；写操作由唯一真实执行链路负责。"
+        },
+        {
+          "question": "怎样交代实战边界？",
+          "answer": "分别说真实公司经历、公开仓库实现、教学实验、和未验证的生产扩展。"
+        }
+      ],
+      "project_checks": []
+    }
+  ]
+}
